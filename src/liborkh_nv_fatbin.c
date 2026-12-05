@@ -456,7 +456,7 @@ static int parse_entry(const uint8_t* e, size_t avail, const char* origin, libor
             img.compressed = 2;
         } else {
             size_t cap = uncomp ? (size_t)uncomp : csize * 8;
-            img.data = (uint8_t*)malloc(cap + 16);
+            img.data = (uint8_t*)malloc(cap + 17); /* + 1 spare byte for the PTX terminator */
             long r = img.data ? liborkh_nv_lz4_decompress(p, csize, img.data, cap + 16) : -1;
             if (r < 0) { free(img.data); img.data = NULL; }
             else img.size = (size_t)r;
@@ -504,7 +504,7 @@ int liborkh_nv_parse_fatbin(const uint8_t* buf, size_t size, const char* origin,
         if (rd32(buf + off) != LIBORKH_NV_FATBIN_MAGIC) { off += 4; continue; }
         uint16_t hsize = rd16(buf + off + 6);
         uint64_t fsize = rd64(buf + off + 8);
-        if (hsize < 16 || off + hsize + fsize > size) { off += 4; continue; }
+        if (hsize < 16 || hsize > size - off || fsize > size - off - hsize) { off += 4; continue; }
         size_t eoff = off + hsize, eend = off + hsize + fsize;
         while (eoff + 64 <= eend) {
             size_t consumed = 0;
