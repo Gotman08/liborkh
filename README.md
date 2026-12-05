@@ -22,32 +22,37 @@ More information :
 
 ## Build Instructions
 
-Requires **CMake >= 3.10** and **libelf**.
+Requires **CMake >= 3.13**, **pkg-config**, **libelf**, **zstd**, **zlib** and the **Lua** headers.
 
 ```bash
-# Build the library and test binaries
+# Build the library, the Lua module and the test binaries
 mkdir build && cd build
-cmake ..
+cmake .. -DLUA_INCLUDE_DIR=/path/to/lua/include
 make
 ```
+
+`LUA_INCLUDE_DIR` is mandatory: the configuration fails without it.
 
 This will generate:
 
 - liborkh.so (shared library)
+- lib/lua/liborkh_lua.so (Lua module)
 - extract_gpu_elf (test executable)
 - extract_gpu_fatbin (test executable)
-- print_nb_kernels (test executable)
+- print_nb_kernel (test executable)
+- print_total_nb_kernels (test executable)
 
 ## Usage
 
 ### Command-Line
 
-Two test executables are provided to extract GPU binaries from ELF files:
+Test executables are provided to extract GPU binaries from ELF files:
 
 ```bash
 ./extract_gpu_elf <input-elf-file>
 ./extract_gpu_fatbin <input-elf-file> <output>
-./print_nb_kernels <input-elf-file>
+./print_nb_kernel <input-elf-file>
+./print_total_nb_kernels <input-elf-file>
 ```
 
 Input :
