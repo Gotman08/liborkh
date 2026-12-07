@@ -434,8 +434,8 @@ static int parse_entry(const uint8_t* e, size_t avail, const char* origin, libor
     img.ptx_major = major;
     img.ptx_minor = minor;
     img.origin = strdup(origin ? origin : "");
-    if (name_off && name_len && name_off < header_size && name_off + name_len <= header_size) {
-        img.identifier = (char*)calloc(1, name_len + 1);
+    if (name_off && name_len && name_off < header_size && name_len <= header_size - name_off) {
+        img.identifier = (char*)calloc(1, (size_t)name_len + 1);
         if (img.identifier) memcpy(img.identifier, e + name_off, name_len);
     }
 
@@ -449,6 +449,7 @@ static int parse_entry(const uint8_t* e, size_t avail, const char* origin, libor
             unsigned long long fsize = ZSTD_getFrameContentSize(p, csize);
             size_t cap = (fsize != ZSTD_CONTENTSIZE_ERROR && fsize != ZSTD_CONTENTSIZE_UNKNOWN) ? (size_t)fsize : (size_t)uncomp;
             if (cap == 0) cap = csize * 8;
+            if (cap > SIZE_MAX - 1) cap = SIZE_MAX - 1; /* cap + 1 must not wrap: malloc fails instead */
             img.data = (uint8_t*)malloc(cap + 1);
             size_t r = img.data ? ZSTD_decompress(img.data, cap, p, csize) : 0;
             if (!img.data || ZSTD_isError(r)) { free(img.data); img.data = NULL; }
@@ -456,7 +457,8 @@ static int parse_entry(const uint8_t* e, size_t avail, const char* origin, libor
             img.compressed = 2;
         } else {
             size_t cap = uncomp ? (size_t)uncomp : csize * 8;
-            img.data = (uint8_t*)malloc(cap + 16);
+            if (cap > SIZE_MAX - 17) cap = SIZE_MAX - 17; /* cap + 17 must not wrap: malloc fails instead */
+            img.data = (uint8_t*)malloc(cap + 17); /* + 1 spare byte for the PTX terminator */
             long r = img.data ? liborkh_nv_lz4_decompress(p, csize, img.data, cap + 16) : -1;
             if (r < 0) { free(img.data); img.data = NULL; }
             else img.size = (size_t)r;
@@ -504,7 +506,7 @@ int liborkh_nv_parse_fatbin(const uint8_t* buf, size_t size, const char* origin,
         if (rd32(buf + off) != LIBORKH_NV_FATBIN_MAGIC) { off += 4; continue; }
         uint16_t hsize = rd16(buf + off + 6);
         uint64_t fsize = rd64(buf + off + 8);
-        if (hsize < 16 || off + hsize + fsize > size) { off += 4; continue; }
+        if (hsize < 16 || hsize > size - off || fsize > size - off - hsize) { off += 4; continue; }
         size_t eoff = off + hsize, eend = off + hsize + fsize;
         while (eoff + 64 <= eend) {
             size_t consumed = 0;
