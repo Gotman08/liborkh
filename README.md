@@ -22,7 +22,7 @@ More information :
 
 ## Build Instructions
 
-Requires **CMake >= 3.13**, **pkg-config**, **libelf**, **zstd**, **zlib** and the **Lua** headers.
+Requires **CMake >= 3.13**, **pkg-config**, **libelf**, **zstd**, **zlib** and the **Lua 5.1** (or LuaJIT) headers.
 
 ```bash
 # Build the library, the Lua module and the test binaries
@@ -32,6 +32,8 @@ make
 ```
 
 `LUA_INCLUDE_DIR` is mandatory: the configuration fails without it.
+It must point to Lua 5.1 or LuaJIT headers, because the Lua module uses `luaL_register`,
+which newer Lua versions no longer provide.
 
 This will generate:
 
@@ -46,7 +48,7 @@ This will generate:
 
 ### Command-Line
 
-Test executables are provided to extract GPU binaries from ELF files:
+Test executables are provided to extract GPU binaries from ELF files and to print kernel counts:
 
 ```bash
 ./extract_gpu_elf <input-elf-file>
